@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Muster-Seiten · ERGUN.</title>
+    <meta name="description" content="Übersicht der Muster-Websites von ERGUN. mit Vorschau und Link." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#f4f1ec" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&family=Instrument+Serif&display=swap" />
+    <style>
+      :root {
+        --paper: #f4f1ec;
+        --ink: #1b1a17;
+        --soft: rgba(27, 26, 23, 0.6);
+        --faint: rgba(27, 26, 23, 0.14);
+        --edge: clamp(20px, 5vw, 80px);
+      }
+      * { box-sizing: border-box; }
+      html { background: var(--paper); color: var(--ink); }
+      body { margin: 0; font-family: "Albert Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+      a { color: inherit; }
+
+      header { padding: clamp(48px, 10svh, 120px) var(--edge) clamp(40px, 7svh, 80px); max-width: 1400px; margin: 0 auto; }
+      .absender { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+      h1 {
+        margin: clamp(48px, 9svh, 110px) 0 0;
+        font-family: "Instrument Serif", Georgia, serif;
+        font-weight: 400;
+        font-size: clamp(52px, 8vw, 120px);
+        line-height: 0.98;
+        letter-spacing: -0.015em;
+      }
+      .intro { margin: 28px 0 0; max-width: 46ch; font-size: 17px; line-height: 1.6; color: var(--soft); }
+
+      main { max-width: 1400px; margin: 0 auto; padding: 0 var(--edge) clamp(80px, 14svh, 160px); }
+      .liste { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(48px, 7vw, 88px) clamp(24px, 3vw, 48px); grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); }
+      .karte a { display: block; text-decoration: none; }
+      .bild {
+        position: relative;
+        overflow: hidden;
+        border-radius: 14px;
+        aspect-ratio: 16 / 10;
+        background: #d9d3c9;
+        box-shadow: 0 24px 50px -36px rgba(27, 26, 23, 0.5);
+      }
+      .bild img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1); }
+      .karte a:hover .bild img { transform: scale(1.03); }
+      .karte a:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; border-radius: 16px; }
+      .zeile { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-top: 22px; }
+      .nr { font-size: 12px; font-weight: 600; letter-spacing: 0.16em; color: var(--soft); }
+      h2 { margin: 6px 0 0; font-size: clamp(24px, 2.2vw, 30px); font-weight: 500; letter-spacing: -0.02em; }
+      .text { margin: 10px 0 0; max-width: 52ch; font-size: 15px; line-height: 1.6; color: var(--soft); }
+      .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+      .tags li { padding: 5px 11px; border: 1px solid var(--faint); border-radius: 99px; font-size: 12px; color: var(--soft); }
+      .oeffnen { display: inline-flex; align-items: center; gap: 8px; margin-top: 20px; font-size: 14px; font-weight: 600; }
+      .oeffnen svg { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+      .karte a:hover .oeffnen svg { transform: translate(2px, -2px); }
+
+      footer { border-top: 1px solid var(--faint); padding: 32px var(--edge) 48px; max-width: 1400px; margin: 0 auto; font-size: 12px; color: var(--soft); }
+      @media (prefers-reduced-motion: reduce) { .bild img, .oeffnen svg { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="absender">ERGUN.</div>
+      <h1>Muster-Seiten</h1>
+      <p class="intro">
+        Fertige Beispiel-Websites mit erfundenen Betrieben. Sie zeigen, wie eine Seite aussehen und sich anfühlen kann,
+        bevor wir sie mit Ihren Inhalten füllen.
+      </p>
+    </header>
+
+    <main>
+      <ul class="liste">
+        <!-- Neue Muster-Seite: diese Karte kopieren, Bild nach bilder/ legen, Texte und Link anpassen. -->
+        <li class="karte">
+          <a href="https://logodropde-max.github.io/vorlage-01-stone-house/">
+            <div class="bild">
+              <img
+                src="bilder/vorlage-01-stone-house.webp"
+                alt="Vorschau: Haus Kalmora, Blick über den Wald auf zwei Gipfel im Meer, mit der Zeile „Gemacht für die Wärme.“"
+                width="1200"
+                height="750"
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+            <div class="zeile">
+              <div>
+                <span class="nr">01</span>
+                <h2>Haus Kalmora</h2>
+              </div>
+            </div>
+            <p class="text">
+              Ferienhaus mit Kino-Scroll: Die Kamera fliegt beim Scrollen über den Wald, durch das Haus und hinaus an
+              den Pool. Mit Ton, Raumfolge, Kontaktformular.
+            </p>
+            <ul class="tags" aria-label="Geeignet für">
+              <li>Ferienhäuser</li>
+              <li>Hotels</li>
+              <li>Architektur</li>
+              <li>Immobilien</li>
+            </ul>
+            <span class="oeffnen">
+              Muster ansehen
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg>
+            </span>
+          </a>
+        </li>
+      </ul>
+    </main>
+
+    <footer>Alle Betriebe auf diesen Muster-Seiten sind erfunden. Vorlagen von ERGUN.</footer>
+  </body>
+</html>
