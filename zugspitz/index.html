@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html>
 <head>
+<script>
+(function(){var box=null,lines=[];function show(t){lines.push(t);if(lines.length>12)lines.shift();if(!box){box=document.createElement('pre');box.id='dbg';box.style.cssText='position:fixed;left:0;bottom:0;max-width:100vw;max-height:40vh;overflow:auto;background:rgba(0,0,0,.75);color:#fff;font:11px monospace;z-index:99999;margin:0;padding:6px;white-space:pre-wrap';(document.body||document.documentElement).appendChild(box);}box.textContent=lines.join('\n');}
+if(location.hash==='#debug'){window.addEventListener('error',function(e){show('ERR '+(e.message||'')+' '+(e.filename||e.target&&e.target.src||'')+':'+(e.lineno||''))},true);var ce=console.error;console.error=function(){show('CE '+[].map.call(arguments,String).join(' '));ce.apply(console,arguments)};var cl=console.log;console.log=function(){show('LOG '+[].map.call(arguments,String).join(' ').slice(0,300));cl.apply(console,arguments)};window.addEventListener('unhandledrejection',function(e){show('REJ '+e.reason)});}
+})();
+</script>
+
 
 	<title>Edelweiss</title>
 	<meta charset="utf-8">
