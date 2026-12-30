@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#17120d;color:#fff6ea;font:16px/1.45 Figtree,system-ui,sans-serif;color-scheme:dark;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s}#c.da{opacity:1}body{background:#1a2030 url(haus-quer.jpg?v=3) center/cover no-repeat fixed}@media(orientation:portrait){body{background-image:url(haus-hoch.jpg?v=3)}}
 button{font:600 16px Figtree,system-ui,sans-serif;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid #ffc46b;outline-offset:3px}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:28px clamp(20px,6vw,72px) max(40px,6vh);background:linear-gradient(to top,rgba(12,12,20,.88),rgba(12,12,20,.28) 42%,rgba(12,12,20,0) 65%);transition:opacity .6s}
 #start.weg{opacity:0;pointer-events:none}h1{font-size:clamp(36px,8vw,64px);line-height:1.02;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}#start p{margin:0 0 22px;max-width:34em}
@@ -14,15 +14,21 @@ button{font:600 16px Figtree,system-ui,sans-serif;color:inherit;border:0;cursor:
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}#hud.an{opacity:1}
 #raum{position:absolute;top:18px;left:0;right:0;text-align:left;padding-left:20px;font-weight:600;text-shadow:0 1px 6px #000a;transition:opacity .6s}
 #punkt{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fffc;box-shadow:0 0 3px #0008}
-#tun{position:absolute;left:50%;bottom:max(34px,6vh);transform:translateX(-50%);background:rgba(24,16,9,.78);border-radius:14px;padding:13px 22px;min-height:48px;pointer-events:auto;white-space:nowrap}#tun[hidden]{display:none}
+#akt{position:absolute;left:0;right:0;bottom:max(30px,5vh);display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:0 12px}#akt button{background:rgba(24,16,9,.8);border-radius:14px;padding:13px 20px;min-height:48px;pointer-events:auto;white-space:nowrap}#akt #tun{background:#ffc46b;color:#2a1a08}#akt button[hidden]{display:none}
+#hinweis{position:absolute;left:0;right:0;top:22%;text-align:center;font-weight:600;font-size:20px;padding:0 20px;text-shadow:0 1px 8px #000c;opacity:0;transition:opacity .5s}#blende{display:grid;place-items:center;font-size:56px;font-weight:800}
+#pc{position:fixed;inset:0;margin:auto;width:min(760px,94vw);height:min(500px,74vh);background:#1d3a94;border:12px solid #101114;border-radius:16px;display:flex;flex-direction:column;box-shadow:0 20px 80px #000a}#pc[hidden]{display:none}
+#log{flex:1;overflow:auto;padding:16px 18px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;touch-action:pan-y}#log .ich{color:#9ff0e2}#log[hidden],#snake[hidden]{display:none}#snake{flex:1;min-height:0;width:100%;object-fit:contain;touch-action:none;background:#13235c}
+#zeile{display:flex;gap:8px;padding:10px;background:#152c74}#ein{flex:1;min-width:0;font:16px ui-monospace,Menlo,Consolas,monospace;color:#fff;background:#0e1f57;border:1px solid #5f7fe0;border-radius:10px;padding:0 12px;min-height:46px;-webkit-user-select:text;user-select:text}#zeile button,#wahl button{background:#2f55c9;border-radius:10px;min-height:44px;padding:0 14px}
+#wahl{display:flex;gap:8px;padding:0 10px 10px;background:#152c74;overflow-x:auto;touch-action:pan-x}#wahl button{flex:none}#wahl [data-b=aufstehen]{background:#ffc46b;color:#2a1a08}
 #licht{position:absolute;right:16px;top:12px;background:rgba(24,16,9,.6);border-radius:12px;min-height:44px;padding:0 16px;pointer-events:auto}
 #blende{position:fixed;inset:0;background:#1d140b;opacity:0;pointer-events:none}#blende.weich{transition:opacity .9s ease-out}#skip{position:fixed;right:16px;bottom:max(24px,4vh);background:rgba(24,16,9,.6);border-radius:12px;min-height:44px;padding:0 18px}#skip[hidden]{display:none}
 #stick{position:absolute;width:116px;height:116px;margin:-58px;border-radius:50%;border:2px solid #fff5;background:#0002;display:none}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff8}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="blende"></div><button id="skip" hidden>Überspringen</button>
+<div id="blende"></div>
+<div id="pc" hidden><div id="log" aria-live="polite"></div><canvas id="snake" width="480" height="312" hidden></canvas><form id="zeile"><input id="ein" aria-label="Befehl eingeben" placeholder="Befehl eingeben" autocomplete="off" autocapitalize="off" spellcheck="false"><button>OK</button></form><div id="wahl"><button data-b="aufstehen">Aufstehen</button><button data-b="hilfe">Hilfe</button><button data-b="snake">Snake</button><button data-b="licht">Licht</button><button data-b="musik">Musik</button><button data-b="uhr">Uhr</button></div></div><button id="skip" hidden>Überspringen</button>
 <div id="start"><h1>Meine Wohnung</h1><p id="info">Links wischen zum Laufen, rechts wischen zum Umsehen.</p><button id="los" disabled>Lädt 0 %</button></div>
-<div id="hud"><div id="raum"></div><div id="punkt"></div><button id="licht">Licht aus</button><button id="tun" hidden></button><div id="stick"><i></i></div></div>
+<div id="hud"><div id="raum"></div><div id="punkt"></div><button id="licht">Licht aus</button><div id="hinweis"></div><div id="akt"><button id="tun3" hidden></button><button id="tun" hidden></button><button id="tun2" hidden></button></div><div id="stick"><i></i></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
-<script type="module" src="spiel.js?v=2"></script>
+<script type="module" src="spiel.js?v=3"></script>
 </body></html>
