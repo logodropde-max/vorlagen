@@ -8,7 +8,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#17120d;color:#fff6ea;font:16px/1.45 Figtree,system-ui,sans-serif;color-scheme:dark;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:600 16px Figtree,system-ui,sans-serif;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid #ffc46b;outline-offset:3px}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:28px clamp(20px,6vw,72px) max(40px,6vh);background:linear-gradient(to top,rgba(20,13,7,.92),rgba(20,13,7,.35) 55%,rgba(20,13,7,.1));transition:opacity .6s}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:28px clamp(20px,6vw,72px) max(40px,6vh);background:linear-gradient(to top,rgba(12,12,20,.88),rgba(12,12,20,.28) 42%,rgba(12,12,20,0) 65%);transition:opacity .6s}
 #start.weg{opacity:0;pointer-events:none}h1{font-size:clamp(36px,8vw,64px);line-height:1.02;margin:0 0 10px;font-weight:800;letter-spacing:-.02em}#start p{margin:0 0 22px;max-width:34em}
 #los{background:#ffc46b;color:#2a1a08;border-radius:14px;padding:15px 30px;font-size:18px;align-self:flex-start;min-height:52px}#los:disabled{background:#4a3c2c;color:#e9dccb;cursor:default}
 #hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}#hud.an{opacity:1}
@@ -16,11 +16,13 @@ button{font:600 16px Figtree,system-ui,sans-serif;color:inherit;border:0;cursor:
 #punkt{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fffc;box-shadow:0 0 3px #0008}
 #tun{position:absolute;left:50%;bottom:max(34px,6vh);transform:translateX(-50%);background:rgba(24,16,9,.78);border-radius:14px;padding:13px 22px;min-height:48px;pointer-events:auto;white-space:nowrap}#tun[hidden]{display:none}
 #licht{position:absolute;right:16px;top:12px;background:rgba(24,16,9,.6);border-radius:12px;min-height:44px;padding:0 16px;pointer-events:auto}
+#blende{position:fixed;inset:0;background:#1d140b;opacity:0;pointer-events:none}#blende.weich{transition:opacity .9s ease-out}#skip{position:fixed;right:16px;bottom:max(24px,4vh);background:rgba(24,16,9,.6);border-radius:12px;min-height:44px;padding:0 18px}#skip[hidden]{display:none}
 #stick{position:absolute;width:116px;height:116px;margin:-58px;border-radius:50%;border:2px solid #fff5;background:#0002;display:none}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff8}
 </style></head><body>
 <canvas id="c"></canvas>
+<div id="blende"></div><button id="skip" hidden>Überspringen</button>
 <div id="start"><h1>Meine Wohnung</h1><p id="info">Links wischen zum Laufen, rechts wischen zum Umsehen.</p><button id="los" disabled>Lädt 0 %</button></div>
 <div id="hud"><div id="raum"></div><div id="punkt"></div><button id="licht">Licht aus</button><button id="tun" hidden></button><div id="stick"><i></i></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
-<script type="module" src="spiel.js"></script>
+<script type="module" src="spiel.js?v=2"></script>
 </body></html>

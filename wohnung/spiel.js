@@ -22,7 +22,9 @@ const R={
   balkon:{r:[4.36,1.3,5.75,4.3],l:[4.3,2.83,1.5],n:'Balkon',e:1.1},
 };
 for(const k in R) Object.assign(R[k],{an:1,ist:1});
-const canvas=$('c'), ren=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+const canvas=$('c'); let ren;
+try{ ren=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'}); }
+catch(e){ $('los').textContent='3D geht hier nicht'; $('info').textContent='Dieser Browser zeigt keine 3D-Grafik. Öffne den Link bitte in Safari oder Chrome.'; throw e; }
 ren.setPixelRatio(Math.min(devicePixelRatio,touch?1.75:2)); ren.toneMapping=T.CustomToneMapping; ren.autoClear=false;
 const scene=new T.Scene(), hands=new T.Scene();
 const cam=new T.PerspectiveCamera(72,1,.03,120), hcam=new T.PerspectiveCamera(58,1,.01,5);
@@ -33,8 +35,8 @@ cam.rotation.order='YXZ';
 }
 const store=new Float32Array(8);
 /* Eingebackenes Licht + Spiegelungen, die zum jeweiligen Raum passen */
-function patch(m,k){
-  const q=R[k]||R.balkon, a=q.r, h=k==='balkon'?6:2.5;
+function patch(m,k,eigen){
+  const q=eigen||R[k]||R.balkon, a=q.r, h=k==='balkon'?6:2.5;
   const u=m.userData.u={bMin:{value:new T.Vector3(a[0],0,-a[3])},bMax:{value:new T.Vector3(a[2],h,-a[1])},bPos:{value:q.c},lampe:{value:P(...q.l)},licht:q.u};
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u);
@@ -51,16 +53,49 @@ function patch(m,k){
   m.customProgramCacheKey=()=>'raum';
 }
 // ---- Laden mit echtem Fortschritt
+const haus=['haus.json','licht/haus.jpg','licht/strasse.jpg','licht/umfeld.jpg'];
 const files=['wohnung.json','arm.json','meta.json',...Object.keys(R).map(k=>'licht/'+k+'.jpg'),'licht/aussen.jpg'];
-const total=14195589; let got=0;
+const total=21790893; let got=0;
 async function load(f){
-  const r=await fetch(f); if(!r.ok) throw Error(f); const rd=r.body.getReader(), c=[];
+  const r=await fetch(f+'?v=2'); if(!r.ok) throw Error(f); const rd=r.body.getReader(), c=[];
   for(;;){const {done,value}=await rd.read(); if(done)break; c.push(value); got+=value.length; $('los').textContent='Lädt '+Math.min(99,Math.round(got/total*100))+' %';}
   return new Blob(c);
 }
 let cols=[], mirrors=[], arms=[], halos=[], probes={}, saunaDoor, balkonDoor, ready=false;
 const pos=new T.Vector2(.62,.75); let yaw=0, pitch=-.06, eye=1.64, sit=0, sitT=0, run=false, t=0, bob=0, reach=0, reachT=0, cur='flur', expo=1;
+// ---- Aussen: Haus bei Daemmerung, Kamerafahrt vom Luftbild zur Haustuer
+const ausS=new T.Scene(); let modus='aussen', ausT=0, flugT=0, haustuer, imFlug=false, fertig=false, ende=0;
+const ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const kurve=a=>new T.CatmullRomCurve3(a.map(p=>P(...p)),false,'centripetal');
+const START=()=>innerHeight>innerWidth?[[6.2,-17.6,4.6],[-.6,0,6.4]]:[[11,-17,5.2],[-1.5,0,5.0]];
+let anflug, abflug, blickA, blickB; const auge=new T.Vector3(), ziel=new T.Vector3(), glatt=x=>x*x*x*(x*(x*6-15)+10);
+const glbLaden=(L,b)=>b.text().then(t=>{ const s=atob(JSON.parse(t).glb), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return L.parseAsync(u.buffer,''); });
+const lichtTex=async b=>{const x=new T.Texture(await createImageBitmap(b)); x.flipY=false; x.channel=1; x.colorSpace=T.SRGBColorSpace; x.generateMipmaps=false; x.minFilter=T.LinearFilter; x.needsUpdate=true; return x;};
+async function aussenBauen(){
+  const [H,...LB]=await Promise.all(haus.map(load)), L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), G=await glbLaden(L,H), max={"haus": 0.248, "strasse": 0.2518, "umfeld": 0.6942};
+  const q={r:[-400,-400,400,400],l:[8,-60,70],c:new T.Vector3(0,3,10),u:{value:1}}, aniso=Math.min(8,ren.capabilities.getMaxAnisotropy()), ms=[];
+  G.scene.updateMatrixWorld(true);
+  for(const n of G.scene.children.slice()){ const i=['haus','strasse','umfeld'].indexOf(n.name), x=await lichtTex(LB[i]), cl=new Map();
+    n.traverse(o=>{ if(!o.isMesh)return; let m=cl.get(o.material); if(!m){ m=o.material.clone(); m.lightMap=x; m.lightMapIntensity=Math.PI*max[n.name]; m.side=T.DoubleSide; for(const y of[m.map,m.normalMap]) if(y)y.anisotropy=aniso; if(/^(laterne|tuerlicht)/.test(m.name)) m.emissiveIntensity=9; patch(m,'x',q); cl.set(o.material,m); ms.push(m);} o.material=m; });
+    ausS.add(n); }
+  const sky=new T.Mesh(new T.SphereGeometry(300,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 p; float h(vec2 a){return fract(sin(dot(a,vec2(12.9,78.2)))*43758.5);} float n(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+   void main(){ vec3 d=normalize(p); float y=max(d.y,0.); vec3 c=mix(vec3(.30,.20,.17),vec3(.12,.15,.25),smoothstep(0.,.16,y)); c=mix(c,vec3(.030,.050,.12),smoothstep(.10,.65,y)); vec2 q=d.xz/(y+.22)*1.6; float w=n(q)*.55+n(q*2.3)*.3+n(q*5.)*.15; c=mix(c,c*1.35+vec3(.05,.035,.035),smoothstep(.48,.78,w)*.75); vec2 s=floor(vec2(atan(d.z,d.x)*170.,d.y*230.)); c+=step(.9987,h(s))*smoothstep(.3,.6,y)*.22; if(d.y<0.)c=mix(c,vec3(.0075,.011,.0095),smoothstep(0.,-.05,d.y)); gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`})); ausS.add(sky);
+  ausS.fog=new T.Fog(0x46485c,70,260);
+  haustuer=new T.Group(); { const blau=new T.MeshStandardMaterial({color:0x1b2a42,roughness:.35}), gl=new T.MeshStandardMaterial({color:0xffd9a0,emissive:0xffc27a,emissiveIntensity:.55,roughness:.1}), me=new T.MeshStandardMaterial({color:0xb8bbbf,roughness:.3,metalness:1}); const bx=(w,h,d,x,y,z,m)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);haustuer.add(b);}; bx(1.56,2.1,.05,.78,1.23,0,blau); for(const y of[.62,1.18,1.74]) bx(.36,.44,.056,.5,y,0,gl); bx(.03,1.1,.03,1.42,1.2,.07,me); haustuer.position.copy(P(-.78,.14,0)); ausS.add(haustuer); ms.push(blau,gl,me); ausS.add(new T.HemisphereLight(0x9fb4e6,0x4a3a2a,.35)); }
+  const pm=new T.PMREMGenerator(ren), rt=new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType}), cc=new T.CubeCamera(.1,400,rt); cc.position.copy(q.c); ausS.add(cc); const tm=ren.toneMapping; ren.toneMapping=T.NoToneMapping; ren.autoClear=true; cc.update(ren,ausS); ren.autoClear=false; ren.toneMapping=tm; ausS.remove(cc); const en=pm.fromCubemap(rt.texture).texture; rt.dispose(); for(const m of ms){m.envMap=en;m.needsUpdate=true;}
+  const [s,b]=START(); anflug=kurve([[10,-52,112],[14,-44,62],[14,-27,22],s]); blickA=[P(0,-8,0),P(...b)];
+  cam.near=.1; cam.far=600; size(); ren.setAnimationLoop(frame); last=performance.now();
+}
+function aussenSchritt(dt){
+  ausT+=dt; ren.toneMappingExposure=3.3;
+  if(!imFlug){ const k=ruhig?1:glatt(Math.min(1,ausT/4.6)), z=Math.max(0,ausT-4.6); anflug.getPoint(k,auge); ziel.lerpVectors(blickA[0],blickA[1],k); auge.x+=ruhig?0:Math.sin(z*.16)*.9; auge.y+=ruhig?0:Math.sin(z*.11)*.25; }
+  else { flugT+=dt; const k=Math.min(1,flugT/5.4), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; abflug.getPoint(e,auge); ziel.lerpVectors(blickB,P(0,6,1.75),Math.min(1,e*1.5)); haustuer.rotation.y+=((k>.50?1.75:0)-haustuer.rotation.y)*Math.min(1,dt*3.4); $('blende').style.opacity=Math.max(0,(k-.88)/.12); if(k>=1) drin(); }
+  cam.position.copy(auge); cam.lookAt(ziel); cam.updateMatrixWorld();
+}
+function losfliegen(){ if(imFlug)return; imFlug=true; flugT=0; blickB=ziel.clone(); const a=auge.clone(); abflug=kurve([[0,0,0],[4.4,-9.6,2.5],[.5,-4.6,1.9],[0,-1.4,1.84],[0,1.9,1.84]]); abflug.points[0].copy(a); if(ruhig) drin(); }
+function drin(){ if(modus==='innen')return; modus='innen'; run=true; cam.near=.03; cam.far=120; size(); $('blende').style.opacity=1; $('hud').classList.add('an'); $('skip').hidden=true; expo=3.7; requestAnimationFrame(()=>requestAnimationFrame(()=>{$('blende').classList.add('weich');$('blende').style.opacity=0;})); }
 async function boot(){
+  await aussenBauen();
   const B=Object.fromEntries(await Promise.all(files.map(async f=>[f,await load(f)])));
   const meta=JSON.parse(await B['meta.json'].text()); cols=meta.cols;
   const L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), glb=async f=>{ const s=atob(JSON.parse(await B[f].text()).glb), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return L.parseAsync(u.buffer,''); };
@@ -97,7 +132,8 @@ async function boot(){
   for(const s of[1,-1]){ const g=A.scene.clone(true), h=new T.Group(); g.traverse(o=>{ if(!o.isMesh)return; const n=o.material.name; o.frustumCulled=false; if(n==='haut'){ o.material=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.52,normalMap:skinN,normalScale:new T.Vector2(.35,.35),sheen:.35,sheenColor:new T.Color(.9,.35,.22),sheenRoughness:.55,specularIntensity:.55}); } else { o.material=o.material.clone(); if(n==='hair') o.material.side=T.DoubleSide; } o.material.side=s<0||n!=='haut'?T.DoubleSide:T.FrontSide; });
     h.add(g); h.scale.x=-s; g.position.set(0,-.8216,.1304); g.rotation.y=Math.PI; hands.add(h); arms.push({h,s,m:[]}); g.traverse(o=>{if(o.morphTargetInfluences) arms.at(-1).m.push(o)}); }
   key=new T.DirectionalLight(0xffeedd,1.2); hands.add(key,key.target); fill=new T.HemisphereLight(0xfff2e2,0x9a7348,.35); hands.add(fill);
-  size(); frame(0); ready=true; $('los').disabled=false; $('los').textContent='Loslaufen'; 
+  ready=true; try{ await ren.compileAsync(scene,cam); await ren.compileAsync(hands,hcam); }catch{} 
+  $('los').disabled=false; $('los').textContent='Loslaufen'; 
 }
 let key, fill;
 function poren(){ const n=256, c=document.createElement('canvas'); c.width=c.height=n; const x=c.getContext('2d'), im=x.createImageData(n,n), h=new Float32Array(n*n);
@@ -112,7 +148,8 @@ addEventListener('keydown',e=>{ if(TK[e.code]&&run){keys[TK[e.code]]=1;e.prevent
 addEventListener('keyup',e=>{ if(TK[e.code])keys[TK[e.code]]=0; keys.shift=e.shiftKey; }); addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 const lock=()=>{ if(!touch&&canvas.requestPointerLock) try{const p=canvas.requestPointerLock(); p&&p.catch&&p.catch(()=>{});}catch{} };
 const turn=(dx,dy,s)=>{ yaw-=dx*s; pitch=Math.max(-1.35,Math.min(1.35,pitch-dy*s)); };
-$('los').onclick=()=>{ run=true; $('start').classList.add('weg'); $('hud').classList.add('an'); lock(); };
+$('los').onclick=()=>{ $('start').classList.add('weg'); $('skip').hidden=false; lock(); losfliegen(); };
+$('skip').onclick=()=>drin();
 canvas.addEventListener('pointerdown',e=>{ if(!run)return; try{canvas.setPointerCapture(e.pointerId)}catch{}
   if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&!stick){ stick={id:e.pointerId,x:e.clientX,y:e.clientY}; const s=$('stick'); s.style.display='block'; s.style.left=e.clientX+'px'; s.style.top=e.clientY+'px'; s.firstChild.style.transform=''; }
   else { look={id:e.pointerId,x:e.clientX,y:e.clientY}; if(e.pointerType==='mouse') lock(); } });
@@ -165,9 +202,9 @@ function draw(){
   ren.clear(); ren.render(scene,cam); ren.clearDepth(); ren.render(hands,hcam);
 }
 function size(){ const w=innerWidth,h=innerHeight,a=w/h; ren.setSize(w,h,false); cam.aspect=hcam.aspect=a; cam.fov=a<1?80:70; hcam.fov=a<1?84:58; cam.updateProjectionMatrix(); hcam.updateProjectionMatrix(); }
-addEventListener('resize',size);
+addEventListener('resize',()=>{size(); if(anflug){const [s,b]=START(); anflug.points[3].copy(P(...s)); anflug.updateArcLengths(); blickA[1].copy(P(...b));}});
 let last=0, slow=0, dpr=ren.getPixelRatio();
-function frame(n){ const raw=(n-last)/1000, dt=Math.min(.05,raw||.016); last=n; step(dt); draw();
-  if(run&&document.visibilityState==='visible'&&raw<.5){ slow=slow*.96+raw*.04; if(slow>.030&&dpr>.9){dpr=Math.max(.9,dpr*.85);ren.setPixelRatio(dpr);size();slow=.016;} } }
-boot().then(()=>ren.setAnimationLoop(frame)).catch(e=>{console.error(e);$('los').textContent='Konnte nicht laden, bitte neu öffnen';});
-self.__t={arms,hands,ren,hcam,pos,R,set:(x,y,a,p=0)=>{pos.set(x,y);yaw=a;pitch=p;v.set(0,0)},use,light};
+function frame(n){ const raw=(n-last)/1000, dt=Math.max(0,Math.min(.05,raw||.016)); last=n; if(modus==='innen'){ step(dt); draw(); } else { aussenSchritt(dt); ren.clear(); ren.render(ausS,cam); }
+  if(modus==='innen'&&document.visibilityState==='visible'&&raw<.5){ slow=slow*.96+raw*.04; if(slow>.030&&dpr>.9){dpr=Math.max(.9,dpr*.85);ren.setPixelRatio(dpr);size();slow=.016;} } }
+boot().catch(e=>{console.error(e);$('los').textContent='Konnte nicht laden, bitte neu öffnen';});
+self.__t={drin,arms,hands,ren,hcam,pos,R,set:(x,y,a,p=0)=>{pos.set(x,y);yaw=a;pitch=p;v.set(0,0)},use,light};
