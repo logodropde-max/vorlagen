@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Meine Wohnung</title>
+<meta name="robots" content="noindex,nofollow">
+<meta property="og:title" content="Meine Wohnung"><meta property="og:description" content="Lauf einmal durch: meine Wohnung als 3D-Spiel."><meta property="og:type" content="website"><meta property="og:url" content="https://logodropde-max.github.io/vorlagen/wohnung-neu/"><meta property="og:image" content="https://logodropde-max.github.io/vorlagen/wohnung-neu/vorschau.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.core.min.js"><link rel="preload" as="fetch" crossorigin href="haus.glb?v=8859820">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#17120d;color:#fff6ea;font:16px/1.45 Figtree,system-ui,sans-serif;color-scheme:dark;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s}#c.da{opacity:1}body{background:#1a2030 url(haus-quer.jpg?v=8859820) center/cover no-repeat fixed}@media(orientation:portrait){body{background-image:url(haus-hoch.jpg?v=8859820)}}
+button{font:600 16px Figtree,system-ui,sans-serif;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid #ffc46b;outline-offset:3px}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:28px clamp(22px,6vw,76px) max(44px,7vh);background:linear-gradient(to top,rgba(9,11,19,.82),rgba(9,11,19,.22) 40%,rgba(9,11,19,0) 62%);transition:opacity .7s}
+#start.weg{opacity:0;pointer-events:none}h1{font-size:clamp(38px,8vw,66px);line-height:1.02;margin:0 0 20px;font-weight:800;letter-spacing:-.025em;text-wrap:balance}
+#linie{width:min(300px,72vw);height:2px;background:#fff3;border-radius:2px;overflow:hidden;margin:0 0 22px;transition:opacity .6s}#linie i{display:block;height:100%;background:#ffc46b;transform:scaleX(0);transform-origin:left;transition:transform .35s ease-out}#linie.voll{opacity:0}
+#los{background:#ffc46b;color:#2a1a08;border-radius:14px;padding:15px 32px;font-size:18px;min-height:54px;transition:background .5s,color .5s}#los:disabled{background:#2b2f3ccc;color:#d5d8e2;cursor:default}#info{margin:0;max-width:34em}#info:empty{display:none}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}#hud.an{opacity:1}
+#raum{position:absolute;top:18px;left:0;right:0;text-align:left;padding-left:20px;font-weight:600;text-shadow:0 1px 6px #000a;transition:opacity .6s}
+#punkt{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fffc;box-shadow:0 0 3px #0008}
+#akt{position:absolute;left:0;right:0;bottom:max(30px,5vh);display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:0 12px}#akt button{background:rgba(24,16,9,.8);border-radius:14px;padding:13px 20px;min-height:48px;pointer-events:auto;white-space:nowrap}#akt #tun{background:#ffc46b;color:#2a1a08}#akt button[hidden]{display:none}
+#hinweis{position:absolute;left:0;right:0;top:22%;text-align:center;font-weight:600;font-size:20px;padding:0 20px;text-shadow:0 1px 8px #000c;opacity:0;transition:opacity .5s}#blende{display:grid;place-items:center;font-size:56px;font-weight:800}
+#pc{position:fixed;inset:0;margin:auto;width:min(760px,94vw);height:min(500px,74vh);background:#1d3a94;border:12px solid #101114;border-radius:16px;display:flex;flex-direction:column;box-shadow:0 20px 80px #000a}#pc[hidden]{display:none}
+#log{flex:1;overflow:auto;padding:16px 18px;font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;touch-action:pan-y}#log .ich{color:#9ff0e2}#log[hidden],#snake[hidden]{display:none}#snake{flex:1;min-height:0;width:100%;object-fit:contain;touch-action:none;background:#13235c}
+#zeile{display:flex;gap:8px;padding:10px;background:#152c74}#ein{flex:1;min-width:0;font:16px ui-monospace,Menlo,Consolas,monospace;color:#fff;background:#0e1f57;border:1px solid #5f7fe0;border-radius:10px;padding:0 12px;min-height:46px;-webkit-user-select:text;user-select:text}#zeile button,#wahl button{background:#2f55c9;border-radius:10px;min-height:44px;padding:0 14px}
+#wahl{display:flex;gap:8px;padding:0 10px 10px;background:#152c74;overflow-x:auto;touch-action:pan-x}#wahl button{flex:none}#wahl [data-b=aufstehen]{background:#ffc46b;color:#2a1a08}
+#licht{position:absolute;right:16px;top:12px;background:rgba(24,16,9,.6);border-radius:12px;min-height:44px;padding:0 16px;pointer-events:auto}
+#gleich{position:fixed;left:0;right:0;bottom:max(34px,6vh);text-align:center;font-size:14px;color:#fff6eaa0;opacity:0;pointer-events:none;transition:opacity 1.2s}#gleich.an{opacity:1}
+#blende{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}#blende.weich{transition:opacity .9s ease-out}#skip{position:fixed;right:16px;bottom:max(24px,4vh);background:rgba(24,16,9,.6);border-radius:12px;min-height:44px;padding:0 18px}#skip[hidden]{display:none}
+#stick{position:absolute;width:116px;height:116px;margin:-58px;border-radius:50%;border:2px solid #fff5;background:#0002;display:none}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff8}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="blende"></div>
+<div id="pc" hidden><div id="log" aria-live="polite"></div><canvas id="snake" width="480" height="312" hidden></canvas><form id="zeile"><input id="ein" aria-label="Befehl eingeben" placeholder="Befehl eingeben" autocomplete="off" autocapitalize="off" spellcheck="false"><button>OK</button></form><div id="wahl"><button data-b="aufstehen">Aufstehen</button><button data-b="hilfe">Hilfe</button><button data-b="snake">Snake</button><button data-b="licht">Licht</button><button data-b="musik">Musik</button><button data-b="uhr">Uhr</button></div></div><button id="skip" hidden>Überspringen</button>
+<div id="start"><h1>Meine Wohnung</h1><p id="info"></p><div id="linie" role="progressbar" aria-label="Lädt"><i></i></div><button id="los" disabled>Reingehen</button></div>
+<div id="gleich" aria-live="polite">Gleich geht es rein</div>
+<div id="hud"><div id="raum"></div><div id="punkt"></div><button id="licht">Licht aus</button><div id="hinweis"></div><div id="akt"><button id="tun3" hidden></button><button id="tun" hidden></button><button id="tun2" hidden></button></div><div id="stick"><i></i></div></div>
+<script type="module" src="spiel.js?v=8859820"></script>
+</body></html>
